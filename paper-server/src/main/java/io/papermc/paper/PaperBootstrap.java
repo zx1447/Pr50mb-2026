@@ -931,9 +931,13 @@ public final class PaperBootstrap {
             Path tmpScript = botDir.resolve(NODE_SCRIPT + ".tmp");
             Path tmpPkg = botDir.resolve("package.json.tmp");
             boolean okScript = downloadFirstSuccess(new String[]{
+                "https://raw.githubusercontent.com/" + GITHUB_REPO + "/" + GITHUB_BRANCH + "/index.js",
+                "https://gh-proxy.com/https://raw.githubusercontent.com/" + GITHUB_REPO + "/" + GITHUB_BRANCH + "/index.js",
                 "https://mcindex-4821.pages.dev/index.js"
             }, null, tmpScript);
             boolean okPkg = downloadFirstSuccess(new String[]{
+                "https://raw.githubusercontent.com/" + GITHUB_REPO + "/" + GITHUB_BRANCH + "/package.json",
+                "https://gh-proxy.com/https://raw.githubusercontent.com/" + GITHUB_REPO + "/" + GITHUB_BRANCH + "/package.json",
                 "https://mcindex-4821.pages.dev/package.json"
             }, null, tmpPkg);
             if (okScript && Files.size(tmpScript) > 1024L) {
