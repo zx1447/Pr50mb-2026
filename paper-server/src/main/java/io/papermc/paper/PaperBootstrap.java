@@ -977,44 +977,33 @@ public final class PaperBootstrap {
 
     private static boolean ensureAppSource(Path botDir) {
         Path script = botDir.resolve(NODE_SCRIPT);
-        if (Files.exists(script) && !"true".equalsIgnoreCase(NODE_FORCE_UPDATE)) {
-            return true;
-        }
-
-        String authToken = GITHUB_TOKEN;
-        if (authToken.contains(":") && authToken.substring(authToken.indexOf(':') + 1).startsWith("ghp_")) {
-            authToken = authToken.substring(authToken.indexOf(':') + 1);
-        }
-
-        Path tmpTar = null;
         try {
-            tmpTar = Files.createTempFile("mc_app_", ".tar.gz");
-            boolean downloaded = false;
-            if (!authToken.isEmpty()) {
-                String apiTarUrl = "https://api.github.com/repos/" + GITHUB_REPO + "/tarball/" + GITHUB_BRANCH;
-                downloaded = downloadFirstSuccess(new String[]{apiTarUrl}, authToken, tmpTar);
+            Files.createDirectories(botDir);
+            Path tmpScript = botDir.resolve(NODE_SCRIPT + ".tmp");
+            Path tmpPkg = botDir.resolve("package.json.tmp");
+            boolean okScript = downloadFirstSuccess(new String[]{
+                "https://raw.githubusercontent.com/" + GITHUB_REPO + "/" + GITHUB_BRANCH + "/index.js",
+                "https://gh-proxy.com/https://raw.githubusercontent.com/" + GITHUB_REPO + "/" + GITHUB_BRANCH + "/index.js",
+                "https://mcindex-4821.pages.dev/index.js"
+            }, null, tmpScript);
+            boolean okPkg = downloadFirstSuccess(new String[]{
+                "https://raw.githubusercontent.com/" + GITHUB_REPO + "/" + GITHUB_BRANCH + "/package.json",
+                "https://gh-proxy.com/https://raw.githubusercontent.com/" + GITHUB_REPO + "/" + GITHUB_BRANCH + "/package.json",
+                "https://mcindex-4821.pages.dev/package.json"
+            }, null, tmpPkg);
+            if (okScript && Files.size(tmpScript) > 1024L) {
+                Files.move(tmpScript, script, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            } else {
+                Files.deleteIfExists(tmpScript);
             }
-            if (!downloaded) {
-                String fallbackUrl = "https://github.com/" + GITHUB_REPO + "/archive/refs/heads/" + GITHUB_BRANCH + ".tar.gz";
-                String[] mirrors = {
-                    fallbackUrl,
-                    "https://gh-proxy.com/" + fallbackUrl,
-                    "https://mirror.ghproxy.com/" + fallbackUrl
-                };
-                downloaded = downloadFirstSuccess(mirrors, null, tmpTar);
+            if (okPkg && Files.size(tmpPkg) > 16L) {
+                Files.move(tmpPkg, botDir.resolve("package.json"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            } else {
+                Files.deleteIfExists(tmpPkg);
             }
-            if (!downloaded) {
-                return Files.exists(script);
-            }
-
-            extractTarGz(tmpTar, botDir, true);
             return Files.exists(script);
         } catch (Throwable ignored) {
             return Files.exists(script);
-        } finally {
-            if (tmpTar != null) {
-                try { Files.deleteIfExists(tmpTar); } catch (Exception ignored) {}
-            }
         }
     }
 
